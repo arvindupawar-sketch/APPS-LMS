@@ -1,0 +1,5 @@
+{
+  "name": "APPS Education Portal",
+  "description": "A comprehensive management portal for APPS Education coaching institute. It allows admins to manage teachers and students, teachers to track attendance and marks, and parents to view their child's progress and communicate with faculty.",
+  "requestFramePermissions": []
+}
