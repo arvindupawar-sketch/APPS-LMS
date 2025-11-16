@@ -2,10 +2,9 @@ import React, { useState, useMemo, useEffect } from 'react';
 declare const window: any;
 
 import { GoogleGenAI } from "@google/genai";
-import { Parent, Student, Fee, Test, Attendance, TestEvent, Batch } from '../types';
-import { Card, Button } from '../components/UI';
-import { DashboardIcon, CommunicationIcon, ProfileIcon, TrendingUpIcon, SparklesIcon } from '../components/Icons';
-import Logo from '../components/Logo';
+import { Parent, Student, Fee, Test, Attendance, TestEvent, Batch, User, Teacher } from '../types';
+import { Card, Button, Input } from '../components/UI';
+import { DashboardIcon, CommunicationIcon, ProfileIcon, TrendingUpIcon, SparklesIcon, MenuIcon, XIcon } from '../components/Icons';
 
 const getTodayMonthDay = () => new Date().toISOString().substring(5, 10);
 
@@ -17,6 +16,8 @@ interface ParentSubComponentProps {
     attendance: Attendance[];
     batches: Batch[];
     fees: Fee[];
+    users: (User|Teacher|Parent)[];
+    setUsers: React.Dispatch<React.SetStateAction<(User | Teacher | Parent)[]>>;
 }
 
 const ParentDashboard: React.FC<ParentSubComponentProps> = ({ parent, students, fees, tests, attendance, testEvents }) => {
@@ -230,7 +231,7 @@ const ProgressReport: React.FC<ParentSubComponentProps> = ({ parent, tests, test
 
             <Card title="Detailed Test Report">
                 <div className="overflow-x-auto rounded-lg shadow-md border border-slate-200">
-                    <table className="w-full text-left text-sm text-slate-800">
+                    <table className="min-w-full text-left text-sm text-slate-800">
                         <thead className="text-xs text-white uppercase bg-slate-700 font-bold">
                             <tr>
                                 <th className="px-6 py-3 tracking-wider">Test Name</th>
@@ -315,11 +316,11 @@ const ParentCommunication: React.FC<ParentSubComponentProps> = () => {
     );
 };
 
-const Profile: React.FC<ParentSubComponentProps> = ({ parent, students }) => {
+const StudentProfile: React.FC<ParentSubComponentProps> = ({ parent, students }) => {
     const child = students.find(s => s.id === parent.childId);
     
     return (
-        <Card title="Profile">
+        <Card title="Student Profile">
              {child && <div className="flex flex-col items-center space-y-4">
                 <img src={child.profilePicture} alt={child.name} className="w-32 h-32 rounded-full object-cover ring-4 ring-indigo-300"/>
                 <input type="file" className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"/>
@@ -329,12 +330,72 @@ const Profile: React.FC<ParentSubComponentProps> = ({ parent, students }) => {
     );
 };
 
+const AccountManagement: React.FC<ParentSubComponentProps> = ({ parent, setUsers }) => {
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        setSuccess('');
+
+        if (parent.password !== currentPassword) {
+            setError('The current password you entered is incorrect.');
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            setError('The new passwords do not match.');
+            return;
+        }
+        if (newPassword.length < 6) {
+            setError('Password must be at least 6 characters long.');
+            return;
+        }
+        
+        setUsers(prevUsers => prevUsers.map(u => 
+            u.id === parent.id ? { ...u, password: newPassword } : u
+        ));
+        
+        setSuccess('Password changed successfully!');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setTimeout(() => setSuccess(''), 3000);
+    };
+
+    return (
+        <Card title="Manage Your Account" className="max-w-2xl mx-auto">
+            <div className="space-y-4 mb-8 p-4 border rounded-md bg-slate-50">
+                <p><strong>Name:</strong> {parent.name}</p>
+                <p><strong>Email:</strong> {parent.email}</p>
+                <p><strong>Role:</strong> {parent.role}</p>
+            </div>
+            <Card title="Change Password">
+                 <form onSubmit={handleSubmit} className="space-y-4">
+                    {error && <p className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-md">{error}</p>}
+                    {success && <p className="text-green-600 text-sm text-center bg-green-50 p-2 rounded-md">{success}</p>}
+                    <Input id="currentPassword" label="Current Password" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+                    <Input id="newPassword" label="New Password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+                    <Input id="confirmPassword" label="Confirm New Password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+                    <div className="text-right">
+                        <Button type="submit">Change Password</Button>
+                    </div>
+                </form>
+            </Card>
+        </Card>
+    );
+}
+
 
 const navItems: { name: string; icon: React.FC; component: React.FC<ParentSubComponentProps> }[] = [
     { name: 'Dashboard', icon: DashboardIcon, component: ParentDashboard },
     { name: 'Progress Report', icon: TrendingUpIcon, component: ProgressReport },
     { name: 'Communication', icon: CommunicationIcon, component: ParentCommunication },
-    { name: 'Profile', icon: ProfileIcon, component: Profile },
+    { name: 'Student Profile', icon: TrendingUpIcon, component: StudentProfile },
+    { name: 'My Account', icon: ProfileIcon, component: AccountManagement },
 ];
 
 interface ParentProps {
@@ -342,32 +403,48 @@ interface ParentProps {
   onLogout: () => void;
   // All state passed from App.tsx
   students: Student[];
+  setStudents:  React.Dispatch<React.SetStateAction<Student[]>>;
   fees: Fee[];
+  setFees: React.Dispatch<React.SetStateAction<Fee[]>>;
   batches: Batch[];
+  setBatches: React.Dispatch<React.SetStateAction<Batch[]>>;
   attendance: Attendance[];
+  setAttendance: React.Dispatch<React.SetStateAction<Attendance[]>>;
   testEvents: TestEvent[];
+  setTestEvents: React.Dispatch<React.SetStateAction<TestEvent[]>>;
   tests: Test[];
+  setTests: React.Dispatch<React.SetStateAction<Test[]>>;
+  users: (User|Teacher|Parent)[];
+  setUsers: React.Dispatch<React.SetStateAction<(User | Teacher | Parent)[]>>;
 }
 
 const ParentPortal: React.FC<ParentProps> = ({ user, onLogout, students, ...props }) => {
     const [activeView, setActiveView] = useState('Dashboard');
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const child = students.find(s => s.id === user.childId);
     const isBirthday = child?.birthday.substring(5) === getTodayMonthDay();
 
     const ActiveComponent = navItems.find(item => item.name === activeView)?.component || ParentDashboard;
 
     return (
-        <div className="flex h-screen bg-slate-100">
-            <aside className="w-64 bg-slate-800 text-white flex flex-col">
-                <div className="p-4 border-b border-slate-700 text-center">
-                    <Logo />
+        <div className="relative min-h-screen bg-slate-100 lg:flex">
+             {isSidebarOpen && <div onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden" />}
+            
+            <aside className={`fixed inset-y-0 left-0 w-64 bg-slate-800 text-white flex flex-col transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static transition-transform duration-300 ease-in-out z-50`}>
+                <div className="p-4 border-b border-slate-700 flex justify-between items-center">
                     <h2 className="text-xl font-bold">APPS Parent</h2>
+                    <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden p-1 rounded-md hover:bg-slate-700">
+                        <XIcon />
+                    </button>
                 </div>
                 <nav className="flex-1 p-2 space-y-2">
                     {navItems.map(item => (
                         <button
                             key={item.name}
-                            onClick={() => setActiveView(item.name)}
+                            onClick={() => {
+                                setActiveView(item.name);
+                                setIsSidebarOpen(false);
+                            }}
                             className={`w-full flex items-center space-x-3 p-2 rounded-md text-left transition-colors ${activeView === item.name ? 'bg-indigo-600' : 'hover:bg-slate-700'}`}
                         >
                             <item.icon />
@@ -376,12 +453,17 @@ const ParentPortal: React.FC<ParentProps> = ({ user, onLogout, students, ...prop
                     ))}
                 </nav>
             </aside>
-            <main className="flex-1 flex flex-col">
+            <main className="flex-1 flex flex-col w-full">
                 <header className="bg-white shadow-sm p-4 flex justify-between items-center">
-                    <h1 className="text-2xl font-semibold text-slate-800">Welcome, {user.name}</h1>
+                    <div className="flex items-center space-x-2">
+                         <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 rounded-md text-slate-500 hover:bg-slate-100">
+                            <MenuIcon />
+                        </button>
+                        <h1 className="text-xl sm:text-2xl font-semibold text-slate-800">Welcome, {user.name}</h1>
+                    </div>
                     <Button onClick={onLogout} variant="secondary">Logout</Button>
                 </header>
-                <div className="flex-1 p-6 overflow-y-auto">
+                <div className="flex-1 p-4 sm:p-6 overflow-y-auto pb-10">
                     {isBirthday && child && (
                         <div className="mb-6 p-4 bg-gradient-to-r from-yellow-400 to-orange-500 text-white rounded-lg shadow-lg text-center">
                             <h3 className="text-2xl font-bold">Happy Birthday, {child.name}!</h3>
@@ -391,6 +473,9 @@ const ParentPortal: React.FC<ParentProps> = ({ user, onLogout, students, ...prop
                     <ActiveComponent parent={user} students={students} {...props} />
                 </div>
             </main>
+            <footer className="absolute bottom-0 left-0 right-0 bg-slate-800 text-white text-center p-2 text-xs">
+                Exclusively build by 'APPS Education', Contact: 9960690690
+            </footer>
         </div>
     );
 };

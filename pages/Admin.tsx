@@ -1,8 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { User, Role, Teacher, Student, Fee, Batch, Payment, Test, TestEvent, Attendance, Parent } from '../types';
 import { Card, Button, Input, Modal, Select } from '../components/UI';
-import { DashboardIcon, StudentsIcon, TeachersIcon, FeesIcon, ParentsIcon, BatchesIcon, BellIcon, DownloadIcon, WarningIcon, ReportIcon, PrintIcon, BirthdayIcon, CredentialsIcon } from '../components/Icons';
-import Logo from '../components/Logo';
+import { DashboardIcon, StudentsIcon, TeachersIcon, FeesIcon, ParentsIcon, BatchesIcon, BellIcon, DownloadIcon, WarningIcon, ReportIcon, PrintIcon, BirthdayIcon, CredentialsIcon, IdCardIcon, ProfileIcon, MenuIcon, XIcon } from '../components/Icons';
 
 declare const window: any;
 declare const XLSX: any;
@@ -23,6 +22,7 @@ interface AdminDashboardProps {
 }
 const AdminDashboard: React.FC<AdminDashboardProps> = ({ students, teachers, fees, batches, testEvents, tests, onResetData }) => {
     const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+    const [downloadAcademicYearFilter, setDownloadAcademicYearFilter] = useState('');
     const [downloadBatchFilter, setDownloadBatchFilter] = useState('');
     const [downloadSubjectFilter, setDownloadSubjectFilter] = useState('');
 
@@ -76,6 +76,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ students, teachers, fee
 
         let filteredStudents = students;
 
+        if (downloadAcademicYearFilter) {
+            filteredStudents = filteredStudents.filter(s => s.academicYear === downloadAcademicYearFilter);
+        }
+
         if (downloadBatchFilter) {
             filteredStudents = filteredStudents.filter(s => s.batchIds.includes(downloadBatchFilter));
         }
@@ -94,6 +98,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ students, teachers, fee
                 'UIN': student.uin,
                 'Student Name': student.name,
                 'Father Name': student.fatherName,
+                'Academic Year': student.academicYear,
                 'WhatsApp Number': student.whatsappNumber,
                 'Birthday': student.birthday,
                 'Batches': studentBatches,
@@ -203,9 +208,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ students, teachers, fee
                 <div>
                     <h4 className="font-semibold text-slate-800 mb-2">Download Reports</h4>
                     <form onSubmit={handleDownload} className="space-y-4 p-4 bg-slate-50 rounded-lg border">
+                        <Select label="Filter by Academic Year" value={downloadAcademicYearFilter} onChange={e => setDownloadAcademicYearFilter(e.target.value)}>
+                            <option value="">All Years</option>
+                            {[...new Set(students.map(s => s.academicYear))].sort().reverse().map(y => <option key={y} value={y}>{y}</option>)}
+                        </Select>
                         <Select label="Filter by Batch" value={downloadBatchFilter} onChange={e => setDownloadBatchFilter(e.target.value)}>
                             <option value="">All Batches</option>
-                            {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                            {batches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.academicYear})</option>)}
                         </Select>
                          <Select label="Filter by Subject" value={downloadSubjectFilter} onChange={e => setDownloadSubjectFilter(e.target.value)}>
                             <option value="">All Subjects</option>
@@ -259,17 +268,82 @@ interface StudentManagementProps {
     setUsers: React.Dispatch<React.SetStateAction<(User | Teacher | Parent)[]>>;
 }
 
+
+interface IdCardProps {
+    student: Student;
+    batches: Batch[];
+}
+const IdCardComponent: React.FC<IdCardProps> = ({ student, batches }) => {
+    const studentBatches = student.batchIds.map(bId => batches.find(b => b.id === bId)?.name).join(', ');
+
+    return (
+        <div id="printable-id-card">
+            <div className="w-[325px] h-[525px] bg-white border-2 border-slate-300 rounded-2xl shadow-2xl p-4 flex flex-col font-sans mx-auto">
+                {/* Header */}
+                <div className="text-center pb-2 border-b-2 border-indigo-600">
+                    <h3 className="text-xl font-bold text-indigo-700">APPS Education</h3>
+                    <p className="text-xs text-slate-500">Student ID Card</p>
+                </div>
+
+                {/* Photo and Name */}
+                <div className="flex-grow flex flex-col items-center justify-center space-y-3 pt-4">
+                    <img 
+                        src={student.profilePicture} 
+                        alt={student.name} 
+                        className="w-40 h-40 rounded-full object-cover ring-4 ring-indigo-200"
+                    />
+                    <h2 className="text-2xl font-bold text-slate-800 text-center">{student.name}</h2>
+                </div>
+
+                {/* Details */}
+                <div className="space-y-2 text-sm text-slate-700 pb-4">
+                    <div className="flex justify-between items-center">
+                        <span className="font-semibold">UIN:</span>
+                        <span className="font-mono bg-slate-100 px-2 py-0.5 rounded">{student.uin}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                        <span className="font-semibold">Father's Name:</span>
+                        <span className="truncate">{student.fatherName}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                        <span className="font-semibold">Date of Birth:</span>
+                        <span className="truncate">{new Date(student.birthday).toLocaleDateString('en-GB')}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                        <span className="font-semibold">Academic Year:</span>
+                        <span className="truncate">{student.academicYear}</span>
+                    </div>
+                    <div className="flex flex-col text-right">
+                        <span className="font-semibold text-left mb-1">Batches:</span>
+                        <span>{studentBatches}</span>
+                    </div>
+                </div>
+
+                {/* Footer */}
+                <div className="h-4 bg-gradient-to-r from-sky-500 to-indigo-600 rounded-b-lg -m-4 mt-4"></div>
+            </div>
+        </div>
+    );
+};
+
+
 const StudentManagement: React.FC<StudentManagementProps> = ({ students, setStudents, fees, setFees, batches, payments, setPayments, tests, setTests, onGenerateReport, users, setUsers }) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingStudent, setEditingStudent] = useState<Student | null>(null);
     const [formData, setFormData] = useState<Partial<Student & { totalFees: number, paidFees: number, parentName: string, parentEmail: string, parentPassword: string }>>({});
     const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
+    const [studentForIdCard, setStudentForIdCard] = useState<Student | null>(null);
+
+    const academicYears = useMemo(() => {
+        return [...new Set(batches.map(b => b.academicYear))].sort().reverse();
+    }, [batches]);
 
     const openAddModal = () => {
+        const latestAcademicYear = academicYears.length > 0 ? academicYears[0] : `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
         const newUIN = `UIN2024${(students.length + 1).toString().padStart(3, '0')}`;
         setEditingStudent(null);
         setFormData({ 
-            uin: newUIN, name: '', fatherName: '', whatsappNumber: '', birthday: '', batchIds: [], 
+            uin: newUIN, name: '', fatherName: '', whatsappNumber: '', birthday: '', batchIds: [], academicYear: latestAcademicYear,
             totalFees: 50000, paidFees: 0,
             parentName: '', parentEmail: '', parentPassword: 'password123'
         });
@@ -294,14 +368,20 @@ const StudentManagement: React.FC<StudentManagementProps> = ({ students, setStud
     };
 
     const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        const { name, value, type } = e.target;
-        if (name === "batchIds") {
-             setFormData(prev => ({ ...prev, [name]: [value] }));
-        } else if (type === 'number') {
+        const { name, value } = e.target;
+        if ((e.target as HTMLInputElement).type === 'number') {
             setFormData(prev => ({ ...prev, [name]: parseFloat(value) || 0 }));
         } else {
              setFormData(prev => ({ ...prev, [name]: value }));
         }
+    };
+    
+    const handleBatchChange = (batchId: string) => {
+        const currentBatches = formData.batchIds || [];
+        const newBatches = currentBatches.includes(batchId)
+            ? currentBatches.filter(id => id !== batchId)
+            : [...currentBatches, batchId];
+        setFormData(prev => ({ ...prev, batchIds: newBatches }));
     };
     
     const handleFormSubmit = (e: React.FormEvent) => {
@@ -342,6 +422,7 @@ const StudentManagement: React.FC<StudentManagementProps> = ({ students, setStud
                 whatsappNumber: formData.whatsappNumber || '',
                 birthday: formData.birthday || new Date().toISOString().split('T')[0],
                 batchIds: formData.batchIds || [],
+                academicYear: formData.academicYear || '2024-2025',
             };
             
             // 3. Link parent to student
@@ -379,7 +460,7 @@ const StudentManagement: React.FC<StudentManagementProps> = ({ students, setStud
                 <Button onClick={openAddModal}>Add New Student</Button>
             </div>
             <div className="overflow-x-auto rounded-lg shadow-md border border-slate-200">
-                <table className="w-full text-left text-sm text-slate-800">
+                <table className="min-w-full text-left text-sm text-slate-800">
                     <thead className="text-xs text-white uppercase bg-slate-700 font-bold">
                         <tr>
                             <th scope="col" className="px-6 py-3 tracking-wider">UIN</th>
@@ -398,10 +479,13 @@ const StudentManagement: React.FC<StudentManagementProps> = ({ students, setStud
                                 <td className="px-6 py-4">{s.fatherName}</td>
                                 <td className="px-6 py-4">{s.whatsappNumber}</td>
                                 <td className="px-6 py-4">{s.batchIds.map(id => batches.find(b => b.id === id)?.name || id).join(', ')}</td>
-                                <td className="px-6 py-4 flex space-x-2 justify-center">
-                                    <Button onClick={() => onGenerateReport(s)} variant="secondary" className="text-xs py-1 px-2 flex items-center space-x-1"><ReportIcon /><span className="hidden sm:inline">Report</span></Button>
-                                    <Button onClick={() => openEditModal(s)} variant="secondary" className="text-xs py-1 px-2">Edit</Button>
-                                    <Button onClick={() => setStudentToDelete(s)} variant="danger" className="text-xs py-1 px-2">Delete</Button>
+                                <td className="px-6 py-4">
+                                    <div className="flex flex-wrap gap-2 justify-center">
+                                        <Button onClick={() => onGenerateReport(s)} variant="secondary" className="text-xs py-1 px-2 flex items-center space-x-1"><ReportIcon /><span className="hidden sm:inline">Report</span></Button>
+                                        <Button onClick={() => setStudentForIdCard(s)} variant="secondary" className="text-xs py-1 px-2 flex items-center space-x-1"><IdCardIcon /><span className="hidden sm:inline">ID Card</span></Button>
+                                        <Button onClick={() => openEditModal(s)} variant="secondary" className="text-xs py-1 px-2">Edit</Button>
+                                        <Button onClick={() => setStudentToDelete(s)} variant="danger" className="text-xs py-1 px-2">Delete</Button>
+                                    </div>
                                 </td>
                             </tr>
                         ))}
@@ -416,14 +500,32 @@ const StudentManagement: React.FC<StudentManagementProps> = ({ students, setStud
                             <Input label="Unique ID Number (UIN)" name="uin" value={formData.uin || ''} readOnly disabled/>
                             <Input label="Student Name" name="name" value={formData.name || ''} onChange={handleFormChange} required/>
                             <Input label="Father's Name" name="fatherName" value={formData.fatherName || ''} onChange={handleFormChange} required/>
+                            <Select label="Academic Year" name="academicYear" value={formData.academicYear || ''} onChange={handleFormChange} required>
+                                {academicYears.map(year => <option key={year} value={year}>{year}</option>)}
+                            </Select>
                             <Input label="WhatsApp Number" name="whatsappNumber" value={formData.whatsappNumber || ''} onChange={handleFormChange} required/>
                             <Input label="Date of Birth" name="birthday" type="date" value={formData.birthday || ''} onChange={handleFormChange} required/>
-                            <Select label="Batch" name="batchIds" value={formData.batchIds?.[0] || ''} onChange={handleFormChange} required>
-                                <option value="" disabled>Select a batch</option>
-                                {batches.map(batch => (
-                                    <option key={batch.id} value={batch.id}>{batch.name}</option>
-                                ))}
-                            </Select>
+                            <div>
+                                <label className="block text-sm font-medium text-slate-700 mb-1">Assign Batches</label>
+                                <div className="space-y-2 p-2 border rounded-md max-h-40 overflow-y-auto">
+                                    {academicYears.map(year => (
+                                        <div key={year}>
+                                            <h5 className="font-semibold text-sm text-slate-600 mt-2 bg-slate-100 p-1 rounded-sm">{year}</h5>
+                                            {batches.filter(b => b.academicYear === year).map(batch => (
+                                                <label key={batch.id} className="flex items-center space-x-2 ml-2">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={formData.batchIds?.includes(batch.id)}
+                                                        onChange={() => handleBatchChange(batch.id)}
+                                                        className="rounded text-indigo-600 focus:ring-indigo-500"
+                                                    />
+                                                    <span className="text-slate-900">{batch.name}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
                         </div>
                     </fieldset>
                     
@@ -462,6 +564,28 @@ const StudentManagement: React.FC<StudentManagementProps> = ({ students, setStud
                         <Button variant="secondary" onClick={() => setStudentToDelete(null)}>Cancel</Button>
                         <Button variant="danger" onClick={confirmDeleteStudent}>Yes, Delete Student</Button>
                     </div>
+                </div>
+            </Modal>
+            <Modal isOpen={!!studentForIdCard} onClose={() => setStudentForIdCard(null)} title="Student ID Card">
+                <style>{`
+                    @media print {
+                        body * { visibility: hidden; }
+                        #printable-id-card, #printable-id-card * { visibility: visible; }
+                        #printable-id-card { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+                        .no-print { display: none !important; }
+                    }
+                `}</style>
+                
+                {studentForIdCard && (
+                    <IdCardComponent student={studentForIdCard} batches={batches} />
+                )}
+                
+                <div className="flex justify-end space-x-2 mt-6 no-print">
+                    <Button variant="secondary" onClick={() => setStudentForIdCard(null)}>Close</Button>
+                    <Button onClick={() => window.print()} className="flex items-center space-x-2">
+                        <PrintIcon />
+                        <span>Print</span>
+                    </Button>
                 </div>
             </Modal>
         </Card>
@@ -550,7 +674,7 @@ const TeacherManagement: React.FC<TeacherManagementProps> = ({ users, setUsers, 
                 <Button onClick={openAddModal}>Add New Teacher</Button>
             </div>
             <div className="overflow-x-auto rounded-lg shadow-md border border-slate-200">
-                <table className="w-full text-left text-sm text-slate-800">
+                <table className="min-w-full text-left text-sm text-slate-800">
                     <thead className="text-xs text-white uppercase bg-slate-700 font-bold">
                         <tr>
                             <th scope="col" className="px-6 py-3 tracking-wider">Name</th>
@@ -685,7 +809,7 @@ const FeesManagement: React.FC<FeesManagementProps> = ({ fees, setFees, students
     return (
         <Card title="Manage Fees">
             <div className="overflow-x-auto rounded-lg shadow-md border border-slate-200">
-                <table className="w-full text-left text-sm text-slate-800">
+                <table className="min-w-full text-left text-sm text-slate-800">
                     <thead className="text-xs text-white uppercase bg-slate-700 font-bold">
                         <tr>
                             <th scope="col" className="px-6 py-3 tracking-wider">Student Name</th>
@@ -768,7 +892,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({ batches, setBatches, 
 
     const openAddModal = () => {
         setEditingBatch(null);
-        setFormData({ name: '', grade: '', subject: '' });
+        setFormData({ name: '', grade: '', subject: '', academicYear: '2024-2025' });
         setIsModalOpen(true);
     };
 
@@ -798,6 +922,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({ batches, setBatches, 
                 name: formData.name || '',
                 grade: formData.grade || '',
                 subject: formData.subject || '',
+                academicYear: formData.academicYear || '2024-2025',
             };
             setBatches(prev => [...prev, newBatch]);
         }
@@ -845,12 +970,13 @@ const BatchManagement: React.FC<BatchManagementProps> = ({ batches, setBatches, 
                 <Button onClick={openAddModal}>Create New Batch</Button>
             </div>
              <div className="overflow-x-auto rounded-lg shadow-md border border-slate-200">
-                <table className="w-full text-left text-sm text-slate-800">
+                <table className="min-w-full text-left text-sm text-slate-800">
                     <thead className="text-xs text-white uppercase bg-slate-700 font-bold">
                         <tr>
                             <th scope="col" className="px-6 py-3 tracking-wider">Batch Name</th>
                             <th scope="col" className="px-6 py-3 tracking-wider">Grade</th>
                             <th scope="col" className="px-6 py-3 tracking-wider">Subject</th>
+                            <th scope="col" className="px-6 py-3 tracking-wider">Academic Year</th>
                             <th scope="col" className="px-6 py-3 tracking-wider text-center">Actions</th>
                         </tr>
                     </thead>
@@ -860,6 +986,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({ batches, setBatches, 
                                 <td className="px-6 py-4 font-medium">{b.name}</td>
                                 <td className="px-6 py-4">{b.grade}</td>
                                 <td className="px-6 py-4">{b.subject}</td>
+                                <td className="px-6 py-4">{b.academicYear}</td>
                                 <td className="px-6 py-4 flex space-x-2 justify-center">
                                     <Button onClick={() => openEditModal(b)} variant="secondary" className="text-xs py-1 px-2">Edit</Button>
                                     <Button onClick={() => setBatchToDelete(b)} variant="danger" className="text-xs py-1 px-2">Delete</Button>
@@ -874,6 +1001,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({ batches, setBatches, 
                     <Input label="Batch Name" name="name" value={formData.name || ''} onChange={handleFormChange} required />
                     <Input label="Grade" name="grade" value={formData.grade || ''} onChange={handleFormChange} required />
                     <Input label="Subject" name="subject" value={formData.subject || ''} onChange={handleFormChange} required />
+                    <Input label="Academic Year" name="academicYear" value={formData.academicYear || ''} onChange={handleFormChange} required placeholder="e.g., 2024-2025" />
                      <div className="flex justify-end space-x-2 pt-4">
                         <Button type="button" variant="secondary" onClick={closeModal}>Cancel</Button>
                         <Button type="submit">{editingBatch ? 'Save Changes' : 'Create Batch'}</Button>
@@ -902,6 +1030,9 @@ interface FeeRemindersProps {
     users: (User | Teacher | Parent)[];
 }
 const FeeReminders: React.FC<FeeRemindersProps> = ({ fees, students, users }) => {
+    const [sentReminders, setSentReminders] = useState<string[]>([]);
+    const [successMessage, setSuccessMessage] = useState('');
+
     const studentsWithBalance = useMemo(() => {
         return fees
             .filter(f => f.balance > 0)
@@ -917,16 +1048,54 @@ const FeeReminders: React.FC<FeeRemindersProps> = ({ fees, students, users }) =>
                 };
             }).sort((a,b) => b.balance - a.balance);
     }, [fees, students, users]);
-
-    const handleSendReminder = (studentName: string) => {
-        alert(`Fee reminder sent to the parent of ${studentName} via SMS and WhatsApp.`);
+    
+    const showSuccessAndFade = (message: string) => {
+        setSuccessMessage(message);
+        setTimeout(() => {
+            setSuccessMessage('');
+        }, 3000);
     };
+
+    const handleSendReminder = (studentId: string, studentName: string) => {
+        // Simulate sending reminder
+        console.log(`Sending reminder for student: ${studentName} (ID: ${studentId})`);
+        setSentReminders(prev => [...prev, studentId]);
+        showSuccessAndFade(`Reminder sent to parent of ${studentName}.`);
+    };
+
+    const handleSendAllReminders = () => {
+        const unsentStudents = studentsWithBalance.filter(s => !sentReminders.includes(s.studentId));
+        if (unsentStudents.length === 0) {
+            showSuccessAndFade('All reminders have already been sent.');
+            return;
+        }
+
+        const studentIdsToSend = unsentStudents.map(s => s.studentId);
+        setSentReminders(prev => [...new Set([...prev, ...studentIdsToSend])]);
+        showSuccessAndFade(`Sent reminders to ${studentIdsToSend.length} parents.`);
+    };
+    
+    const unsentCount = studentsWithBalance.filter(s => !sentReminders.includes(s.studentId)).length;
+
 
     return (
         <Card title="Fee Payment Reminders">
-            <p className="text-slate-600 mb-6">This section lists all students with outstanding fee balances. Click "Send Reminder" to simulate sending a notification.</p>
+            <p className="text-slate-600 mb-4">This section lists all students with outstanding fee balances. You can send individual reminders or a bulk reminder to all parents with pending dues.</p>
+            
+            <div className="flex justify-between items-center mb-6 p-4 bg-slate-50 rounded-lg shadow-inner">
+                 <Button 
+                    onClick={handleSendAllReminders}
+                    disabled={unsentCount === 0}
+                 >
+                    Send Reminders to All ({unsentCount})
+                </Button>
+                {successMessage && (
+                    <p className="text-green-600 font-semibold animate-pulse">{successMessage}</p>
+                )}
+            </div>
+
              <div className="overflow-x-auto rounded-lg shadow-md border border-slate-200">
-                <table className="w-full text-left text-sm text-slate-800">
+                <table className="min-w-full text-left text-sm text-slate-800">
                     <thead className="text-xs text-white uppercase bg-slate-700 font-bold">
                         <tr>
                             <th scope="col" className="px-6 py-3 tracking-wider">Student Name</th>
@@ -937,17 +1106,32 @@ const FeeReminders: React.FC<FeeRemindersProps> = ({ fees, students, users }) =>
                         </tr>
                     </thead>
                     <tbody>
-                        {studentsWithBalance.map((s, index) => (
-                            <tr key={s.studentId} className={`border-b border-slate-200 ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50'} hover:bg-indigo-50`}>
-                                <td className="px-6 py-4 font-medium">{s.studentName}</td>
-                                <td className="px-6 py-4">{s.parentName}</td>
-                                <td className="px-6 py-4">{s.contactNumber}</td>
-                                <td className="px-6 py-4 font-bold text-red-600">₹{s.balance.toLocaleString()}</td>
-                                <td className="px-6 py-4 text-center">
-                                    <Button onClick={() => handleSendReminder(s.studentName)} className="text-xs py-1 px-2">Send Reminder</Button>
-                                </td>
+                        {studentsWithBalance.map((s, index) => {
+                            const isSent = sentReminders.includes(s.studentId);
+                            return (
+                                <tr key={s.studentId} className={`border-b border-slate-200 ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50'} hover:bg-indigo-50`}>
+                                    <td className="px-6 py-4 font-medium">{s.studentName}</td>
+                                    <td className="px-6 py-4">{s.parentName}</td>
+                                    <td className="px-6 py-4">{s.contactNumber}</td>
+                                    <td className="px-6 py-4 font-bold text-red-600">₹{s.balance.toLocaleString()}</td>
+                                    <td className="px-6 py-4 text-center">
+                                        <Button 
+                                            onClick={() => handleSendReminder(s.studentId, s.studentName)} 
+                                            className="text-xs py-1 px-2 w-28 text-center"
+                                            disabled={isSent}
+                                            variant={isSent ? 'secondary' : 'primary'}
+                                        >
+                                            {isSent ? 'Sent ✓' : 'Send Reminder'}
+                                        </Button>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                         {studentsWithBalance.length === 0 && (
+                            <tr>
+                                <td colSpan={5} className="text-center py-8 text-slate-500">No students with outstanding fees.</td>
                             </tr>
-                        ))}
+                        )}
                     </tbody>
                 </table>
             </div>
@@ -1040,7 +1224,7 @@ const CredentialsManagement: React.FC<CredentialsManagementProps> = ({ users, se
         <div className="space-y-8">
             <Card title="Manage Teacher Credentials">
                 <div className="overflow-x-auto rounded-lg shadow-md border border-slate-200">
-                    <table className="w-full text-left text-sm text-slate-800">
+                    <table className="min-w-full text-left text-sm text-slate-800">
                         <thead className="text-xs text-white uppercase bg-slate-700 font-bold">
                             <tr>
                                 <th className="px-6 py-3 tracking-wider">Teacher Name</th>
@@ -1068,7 +1252,7 @@ const CredentialsManagement: React.FC<CredentialsManagementProps> = ({ users, se
                     <Button onClick={() => setIsModalOpen(true)}>Add New Parent</Button>
                 </div>
                 <div className="overflow-x-auto rounded-lg shadow-md border border-slate-200">
-                     <table className="w-full text-left text-sm text-slate-800">
+                     <table className="min-w-full text-left text-sm text-slate-800">
                         <thead className="text-xs text-white uppercase bg-slate-700 font-bold">
                             <tr>
                                 <th className="px-6 py-3 tracking-wider">Student's Name</th>
@@ -1113,6 +1297,70 @@ const CredentialsManagement: React.FC<CredentialsManagementProps> = ({ users, se
 };
 
 
+interface ProfileManagementProps {
+    user: User;
+    setUsers: React.Dispatch<React.SetStateAction<(User | Teacher | Parent)[]>>;
+}
+const ProfileManagement: React.FC<ProfileManagementProps> = ({ user, setUsers }) => {
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        setSuccess('');
+
+        if (user.password !== currentPassword) {
+            setError('The current password you entered is incorrect.');
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            setError('The new passwords do not match.');
+            return;
+        }
+        if (newPassword.length < 6) {
+            setError('Password must be at least 6 characters long.');
+            return;
+        }
+        
+        setUsers(prevUsers => prevUsers.map(u => 
+            u.id === user.id ? { ...u, password: newPassword } : u
+        ));
+        
+        setSuccess('Password changed successfully!');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setTimeout(() => setSuccess(''), 3000);
+    };
+    
+    return (
+        <Card title="Manage Your Profile" className="max-w-2xl mx-auto">
+            <div className="space-y-4 mb-8 p-4 border rounded-md bg-slate-50">
+                <p><strong>Name:</strong> {user.name}</p>
+                <p><strong>Email:</strong> {user.email}</p>
+                <p><strong>Role:</strong> {user.role}</p>
+            </div>
+            <Card title="Change Password">
+                 <form onSubmit={handleSubmit} className="space-y-4">
+                    {error && <p className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-md">{error}</p>}
+                    {success && <p className="text-green-600 text-sm text-center bg-green-50 p-2 rounded-md">{success}</p>}
+                    <Input id="currentPassword" label="Current Password" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+                    <Input id="newPassword" label="New Password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+                    <Input id="confirmPassword" label="Confirm New Password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+                    <div className="text-right">
+                        <Button type="submit">Change Password</Button>
+                    </div>
+                </form>
+            </Card>
+        </Card>
+    );
+};
+
+
 const navItems = [
     { name: 'Dashboard', icon: DashboardIcon },
     { name: 'Students', icon: StudentsIcon },
@@ -1122,6 +1370,7 @@ const navItems = [
     { name: 'Fee Reminders', icon: BellIcon },
     { name: 'Parents', icon: ParentsIcon },
     { name: 'Credentials', icon: CredentialsIcon },
+    { name: 'Profile', icon: ProfileIcon },
 ];
 
 interface AdminProps {
@@ -1160,6 +1409,7 @@ const AdminPortal: React.FC<AdminProps> = ({
     handleResetData
 }) => {
     const [activeView, setActiveView] = useState('Dashboard');
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [studentForReport, setStudentForReport] = useState<Student | null>(null);
     const [selectedTestEvents, setSelectedTestEvents] = useState<string[]>([]);
     const [isTestSelectionModalOpen, setIsTestSelectionModalOpen] = useState(false);
@@ -1194,17 +1444,19 @@ const AdminPortal: React.FC<AdminProps> = ({
         const [rechartsReady, setRechartsReady] = useState(false);
 
         useEffect(() => {
-            if (rechartsReady) return;
-            const checkRecharts = () => {
-                 if (window.Recharts) {
-                    setRechartsReady(true);
-                } else {
-                    setTimeout(checkRecharts, 100);
-                }
+            if (window.Recharts) {
+                setRechartsReady(true);
+                return;
             }
-            checkRecharts();
+            const intervalId = setInterval(() => {
+                if (window.Recharts) {
+                    setRechartsReady(true);
+                    clearInterval(intervalId);
+                }
+            }, 100);
+            return () => clearInterval(intervalId);
         }, []);
-    
+
         const Recharts = window.Recharts;
         if (!studentForReport) return null;
 
@@ -1253,41 +1505,43 @@ const AdminPortal: React.FC<AdminProps> = ({
             `}</style>
             <div id="printable-report" className="bg-white p-8 font-sans text-slate-800">
                 <header className="text-center border-b-2 pb-4 border-slate-600 flex flex-col items-center">
-                    <Logo />
                     <h1 className="text-4xl font-bold text-indigo-700">APPS Education</h1>
                     <p className="text-lg text-slate-600 mt-1">Student Performance Report</p>
                 </header>
-                <section className="mt-6 grid grid-cols-3 gap-4 border-b pb-4 text-black">
+                <section className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 border-b pb-4 text-black">
                     <div><strong>Student Name:</strong> {studentForReport.name}</div>
                     <div><strong>UIN:</strong> {studentForReport.uin}</div>
                     <div><strong>Father's Name:</strong> {studentForReport.fatherName}</div>
-                    <div className="col-span-2"><strong>Batches:</strong> {studentForReport.batchIds.map(id => batches.find(b => b.id === id)?.name).join(', ')}</div>
-                    <div><strong>Overall Attendance:</strong> <span className="font-bold">{attendancePercentage.toFixed(1)}%</span></div>
+                    <div><strong>Academic Year:</strong> {studentForReport.academicYear}</div>
+                    <div className="col-span-1 sm:col-span-2"><strong>Batches:</strong> {studentForReport.batchIds.map(id => batches.find(b => b.id === id)?.name).join(', ')}</div>
+                    <div className="col-span-1 sm:col-span-2"><strong>Overall Attendance:</strong> <span className="font-bold">{attendancePercentage.toFixed(1)}%</span></div>
                 </section>
                 <section className="mt-6">
                     <h2 className="text-2xl font-semibold mb-4 text-center text-black">Performance in Selected Tests</h2>
-                    <table className="w-full text-left text-sm border-collapse border border-slate-400">
-                        <thead className="bg-slate-200 text-black">
-                            <tr>
-                                <th className="p-2 border border-slate-300 font-bold">Test Name</th>
-                                <th className="p-2 border border-slate-300 font-bold">Date</th>
-                                <th className="p-2 border border-slate-300 font-bold">Marks Obtained</th>
-                                <th className="p-2 border border-slate-300 font-bold">Percentage</th>
-                                <th className="p-2 border border-slate-300 font-bold">Batch Rank</th>
-                            </tr>
-                        </thead>
-                        <tbody className="text-black">
-                            {reportTestData.map(test => (
-                                <tr key={test.id}>
-                                    <td className="p-2 border border-slate-300">{test.name}</td>
-                                    <td className="p-2 border border-slate-300">{new Date(test.date).toLocaleDateString()}</td>
-                                    <td className="p-2 border border-slate-300">{test.marksObtained} / {test.totalMarks}</td>
-                                    <td className="p-2 border border-slate-300 font-bold">{test.percentage.toFixed(2)}%</td>
-                                    <td className="p-2 border border-slate-300 font-semibold">{test.rank}</td>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm border-collapse border border-slate-400">
+                            <thead className="bg-slate-200 text-black">
+                                <tr>
+                                    <th className="p-2 border border-slate-300 font-bold">Test Name</th>
+                                    <th className="p-2 border border-slate-300 font-bold">Date</th>
+                                    <th className="p-2 border border-slate-300 font-bold">Marks Obtained</th>
+                                    <th className="p-2 border border-slate-300 font-bold">Percentage</th>
+                                    <th className="p-2 border border-slate-300 font-bold">Batch Rank</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody className="text-black">
+                                {reportTestData.map(test => (
+                                    <tr key={test.id}>
+                                        <td className="p-2 border border-slate-300">{test.name}</td>
+                                        <td className="p-2 border border-slate-300">{new Date(test.date).toLocaleDateString()}</td>
+                                        <td className="p-2 border border-slate-300">{test.marksObtained} / {test.totalMarks}</td>
+                                        <td className="p-2 border border-slate-300 font-bold">{test.percentage.toFixed(2)}%</td>
+                                        <td className="p-2 border border-slate-300 font-semibold">{test.rank}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </section>
                 <section className="mt-8">
                      <h2 className="text-2xl font-semibold mb-4 text-center text-black">Progress Chart</h2>
@@ -1334,23 +1588,32 @@ const AdminPortal: React.FC<AdminProps> = ({
                 return <ParentCommunication />;
              case 'Credentials':
                 return <CredentialsManagement users={users} setUsers={setUsers} students={students} setStudents={setStudents} />;
+            case 'Profile':
+                return <ProfileManagement user={user} setUsers={setUsers} />;
             default:
                 return <AdminDashboard students={students} fees={fees} teachers={teachers} batches={batches} testEvents={testEvents} tests={tests} onResetData={handleResetData}/>;
         }
     }
 
     return (
-        <div className="flex h-screen bg-slate-100">
-            <aside className="w-64 bg-slate-800 text-white flex flex-col">
-                <div className="p-4 border-b border-slate-700 text-center">
-                    <Logo />
+        <div className="relative min-h-screen bg-slate-100 lg:flex">
+             {isSidebarOpen && <div onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden" />}
+            
+            <aside className={`fixed inset-y-0 left-0 w-64 bg-slate-800 text-white flex flex-col transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static transition-transform duration-300 ease-in-out z-50`}>
+                <div className="p-4 border-b border-slate-700 flex justify-between items-center">
                     <h2 className="text-xl font-bold">APPS Admin</h2>
+                    <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden p-1 rounded-md hover:bg-slate-700">
+                        <XIcon />
+                    </button>
                 </div>
                 <nav className="flex-1 p-2 space-y-2">
                     {navItems.map(item => (
                         <button
                             key={item.name}
-                            onClick={() => setActiveView(item.name)}
+                            onClick={() => {
+                                setActiveView(item.name);
+                                setIsSidebarOpen(false);
+                            }}
                             className={`w-full flex items-center space-x-3 p-2 rounded-md text-left transition-colors ${activeView === item.name ? 'bg-indigo-600' : 'hover:bg-slate-700'}`}
                         >
                             <item.icon />
@@ -1359,12 +1622,18 @@ const AdminPortal: React.FC<AdminProps> = ({
                     ))}
                 </nav>
             </aside>
-            <main className="flex-1 flex flex-col">
+
+            <main className="flex-1 flex flex-col w-full">
                 <header className="bg-white shadow-sm p-4 flex justify-between items-center">
-                    <h1 className="text-2xl font-semibold text-slate-800">Welcome, {user.name}</h1>
+                    <div className="flex items-center space-x-2">
+                         <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 rounded-md text-slate-500 hover:bg-slate-100">
+                            <MenuIcon />
+                        </button>
+                        <h1 className="text-xl sm:text-2xl font-semibold text-slate-800">Welcome, {user.name}</h1>
+                    </div>
                     <Button onClick={onLogout} variant="secondary">Logout</Button>
                 </header>
-                <div className="flex-1 p-6 overflow-y-auto">
+                <div className="flex-1 p-4 sm:p-6 overflow-y-auto pb-10">
                     {renderActiveView()}
                 </div>
             </main>
@@ -1412,6 +1681,9 @@ const AdminPortal: React.FC<AdminProps> = ({
                     </div>
                 </div>
             )}
+            <footer className="absolute bottom-0 left-0 right-0 bg-slate-800 text-white text-center p-2 text-xs">
+                Exclusively build by 'APPS Education', Contact: 9960690690
+            </footer>
         </div>
     );
 };

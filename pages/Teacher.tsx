@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Teacher, Student, Attendance, Test, TestEvent, Batch, Fee, User, Parent, Role } from '../types';
 import { Card, Button, Select, Modal, Input } from '../components/UI';
-import { DashboardIcon, AttendanceIcon, CommunicationIcon, BirthdayIcon, FeesIcon, ProgressIcon, TestIcon, AddStudentIcon } from '../components/Icons';
-import Logo from '../components/Logo';
+import { DashboardIcon, AttendanceIcon, CommunicationIcon, BirthdayIcon, FeesIcon, ProgressIcon, TestIcon, AddStudentIcon, ProfileIcon, MenuIcon, XIcon } from '../components/Icons';
 
 // Helper to get today's date in YYYY-MM-DD format
 const getTodayDateString = () => new Date().toISOString().split('T')[0];
@@ -131,25 +130,25 @@ const TeacherDashboard: React.FC<{
             <Card title="Recent Test Performance">
                 {recentTestPerformance ? (
                     <div>
-                        <div className="flex justify-between items-baseline mb-4">
+                        <div className="flex flex-col sm:flex-row justify-between sm:items-baseline mb-4">
                             <h4 className="font-bold text-lg text-slate-700">{recentTestPerformance.testName} ({recentTestPerformance.batchName})</h4>
                             <span className="text-sm text-slate-500">Date: {new Date(recentTestPerformance.date).toLocaleDateString()}</span>
                         </div>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                            <div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                            <div className="p-2">
                                 <p className="text-slate-600 font-semibold">Class Average</p>
                                 <p className="text-2xl font-bold text-sky-600">{recentTestPerformance.average}%</p>
                             </div>
-                            <div>
+                            <div className="p-2">
                                 <p className="text-slate-600 font-semibold">Top Performer</p>
-                                <p className="text-xl font-bold text-green-600">{recentTestPerformance.topPerformerName}</p>
+                                <p className="text-xl font-bold text-green-600 truncate">{recentTestPerformance.topPerformerName}</p>
                                 <p className="text-sm text-green-600">({recentTestPerformance.topScore}/{recentTestPerformance.totalMarks} Marks)</p>
                             </div>
-                            <div>
+                            <div className="p-2">
                                 <p className="text-slate-600 font-semibold">Needs Support</p>
                                 <p className="text-2xl font-bold text-red-600">{recentTestPerformance.needsHelpCount}</p>
                             </div>
-                            <div>
+                            <div className="p-2 flex items-center">
                                 <Button onClick={() => setIsPastTestsModalOpen(true)} className="w-full h-full" variant="secondary">View Past Records</Button>
                             </div>
                         </div>
@@ -330,16 +329,16 @@ const Attendance: React.FC<{
 
     return (
         <Card title="Mark Attendance">
-            <div className="flex justify-between items-center mb-6 p-4 bg-slate-50 rounded-lg shadow-inner">
+            <div className="flex flex-col md:flex-row justify-between md:items-center mb-6 p-4 bg-slate-50 rounded-lg shadow-inner space-y-4 md:space-y-0">
                 <Select 
                     value={selectedBatch} 
                     onChange={e => setSelectedBatch(e.target.value)} 
                     label="Select Batch"
-                    className="w-1/2"
+                    className="w-full md:w-1/2"
                 >
                     {teacher.assignedBatchIds.map(bId => <option key={bId} value={bId}>{getBatchName(bId)}</option>)}
                 </Select>
-                <div className="text-right">
+                <div className="text-left md:text-right">
                     <p className="font-semibold text-slate-800">Date</p>
                     <p className="text-slate-600">{new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                 </div>
@@ -353,7 +352,7 @@ const Attendance: React.FC<{
             )}
 
              <div className="overflow-x-auto rounded-lg shadow-md border border-slate-200">
-                <table className="w-full text-left text-sm text-slate-800">
+                <table className="min-w-full text-left text-sm text-slate-800">
                     <thead className="text-xs text-white uppercase bg-slate-700 font-bold">
                         <tr>
                             <th className="px-6 py-3 tracking-wider">Student Name</th>
@@ -555,7 +554,7 @@ const TestsManagement: React.FC<{
                 <Button onClick={openAddTestModal}>Create New Test</Button>
             </div>
              <div className="overflow-x-auto rounded-lg shadow-md border border-slate-200">
-                <table className="w-full text-left text-sm text-slate-800">
+                <table className="min-w-full text-left text-sm text-slate-800">
                     <thead className="text-xs text-white uppercase bg-slate-700 font-bold">
                         <tr>
                             <th className="px-6 py-3 tracking-wider">Test Name</th>
@@ -572,7 +571,7 @@ const TestsManagement: React.FC<{
                                 <td className="px-6 py-4">{getBatchName(te.batchId)}</td>
                                 <td className="px-6 py-4">{new Date(te.date).toLocaleDateString()}</td>
                                 <td className="px-6 py-4">{te.totalMarks}</td>
-                                <td className="px-6 py-4 flex space-x-2 justify-center">
+                                <td className="px-6 py-4 flex flex-wrap gap-2 justify-center">
                                     <Button onClick={() => openMarksModal(te)} variant="primary" className="text-xs py-1 px-2">Enter/Edit Marks</Button>
                                     <Button onClick={() => openEditTestModal(te)} variant="secondary" className="text-xs py-1 px-2">Edit Details</Button>
                                     <Button onClick={() => setTestToDelete(te)} variant="danger" className="text-xs py-1 px-2">Delete</Button>
@@ -677,6 +676,9 @@ const AddStudent: React.FC<{
         e.preventDefault();
         const studentId = `student-${Date.now()}`;
         const newUIN = `UIN2024${(students.length + 1).toString().padStart(3, '0')}`;
+
+        const selectedBatchId = formData.batchIds?.[0];
+        const studentBatch = batches.find(b => b.id === selectedBatchId);
         
         const newStudent: Student = {
             id: studentId,
@@ -688,6 +690,7 @@ const AddStudent: React.FC<{
             whatsappNumber: formData.whatsappNumber || '',
             birthday: formData.birthday || new Date().toISOString().split('T')[0],
             batchIds: formData.batchIds || [],
+            academicYear: studentBatch?.academicYear || '2024-2025',
         };
         setStudents(prev => [...prev, newStudent]);
         
@@ -769,12 +772,77 @@ const TeacherCommunication = () => {
     );
 };
 
+const ProfileManagement: React.FC<{
+    user: Teacher;
+    setUsers: React.Dispatch<React.SetStateAction<(User | Teacher | Parent)[]>>;
+}> = ({ user, setUsers }) => {
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        setSuccess('');
+
+        if (user.password !== currentPassword) {
+            setError('The current password you entered is incorrect.');
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            setError('The new passwords do not match.');
+            return;
+        }
+        if (newPassword.length < 6) {
+            setError('Password must be at least 6 characters long.');
+            return;
+        }
+        
+        setUsers(prevUsers => prevUsers.map(u => 
+            u.id === user.id ? { ...u, password: newPassword } : u
+        ));
+        
+        setSuccess('Password changed successfully!');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setTimeout(() => setSuccess(''), 3000);
+    };
+    
+    return (
+        <Card title="Manage Your Profile" className="max-w-2xl mx-auto">
+            <div className="space-y-4 mb-8 p-4 border rounded-md bg-slate-50">
+                <p><strong>Name:</strong> {user.name}</p>
+                <p><strong>Email:</strong> {user.email}</p>
+                <p><strong>Role:</strong> {user.role}</p>
+                <p><strong>Subject:</strong> {user.subject}</p>
+            </div>
+            <Card title="Change Password">
+                 <form onSubmit={handleSubmit} className="space-y-4">
+                    {error && <p className="text-red-500 text-sm text-center bg-red-50 p-2 rounded-md">{error}</p>}
+                    {success && <p className="text-green-600 text-sm text-center bg-green-50 p-2 rounded-md">{success}</p>}
+                    <Input id="currentPassword" label="Current Password" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+                    <Input id="newPassword" label="New Password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+                    <Input id="confirmPassword" label="Confirm New Password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+                    <div className="text-right">
+                        <Button type="submit">Change Password</Button>
+                    </div>
+                </form>
+            </Card>
+        </Card>
+    );
+};
+
+
 const navItems = [
     { name: 'Dashboard', icon: DashboardIcon },
     { name: 'Attendance', icon: AttendanceIcon },
     { name: 'Tests', icon: TestIcon },
     { name: 'Add Student', icon: AddStudentIcon },
     { name: 'Communication', icon: CommunicationIcon },
+    { name: 'Profile', icon: ProfileIcon },
 ];
 
 interface TeacherProps {
@@ -804,9 +872,11 @@ const TeacherPortal: React.FC<TeacherProps> = ({
     batches,
     attendance, setAttendance,
     testEvents, setTestEvents,
-    tests, setTests
+    tests, setTests,
+    users, setUsers
 }) => {
     const [activeView, setActiveView] = useState('Dashboard');
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const isBirthday = user.dob?.substring(5) === getTodayMonthDay();
 
     const renderActiveView = () => {
@@ -821,23 +891,32 @@ const TeacherPortal: React.FC<TeacherProps> = ({
                 return <AddStudent teacher={user} students={students} setStudents={setStudents} setFees={setFees} batches={batches} />;
             case 'Communication':
                 return <TeacherCommunication />;
+            case 'Profile':
+                return <ProfileManagement user={user} setUsers={setUsers} />;
             default:
                 return <TeacherDashboard teacher={user} students={students} tests={tests} testEvents={testEvents} batches={batches} fees={fees}/>;
         }
     }
 
     return (
-        <div className="flex h-screen bg-slate-100">
-            <aside className="w-64 bg-slate-800 text-white flex flex-col">
-                <div className="p-4 border-b border-slate-700 text-center">
-                    <Logo />
+        <div className="relative min-h-screen bg-slate-100 lg:flex">
+            {isSidebarOpen && <div onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden" />}
+
+            <aside className={`fixed inset-y-0 left-0 w-64 bg-slate-800 text-white flex flex-col transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static transition-transform duration-300 ease-in-out z-50`}>
+                <div className="p-4 border-b border-slate-700 flex justify-between items-center">
                     <h2 className="text-xl font-bold">APPS Teacher</h2>
+                     <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden p-1 rounded-md hover:bg-slate-700">
+                        <XIcon />
+                    </button>
                 </div>
                 <nav className="flex-1 p-2 space-y-2">
                     {navItems.map(item => (
                         <button
                             key={item.name}
-                            onClick={() => setActiveView(item.name)}
+                            onClick={() => {
+                                setActiveView(item.name);
+                                setIsSidebarOpen(false);
+                            }}
                             className={`w-full flex items-center space-x-3 p-2 rounded-md text-left transition-colors ${activeView === item.name ? 'bg-indigo-600' : 'hover:bg-slate-700'}`}
                         >
                             <item.icon />
@@ -846,12 +925,17 @@ const TeacherPortal: React.FC<TeacherProps> = ({
                     ))}
                 </nav>
             </aside>
-            <main className="flex-1 flex flex-col">
+            <main className="flex-1 flex flex-col w-full">
                 <header className="bg-white shadow-sm p-4 flex justify-between items-center">
-                    <h1 className="text-2xl font-semibold text-slate-800">Welcome, {user.name}</h1>
+                     <div className="flex items-center space-x-2">
+                         <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 rounded-md text-slate-500 hover:bg-slate-100">
+                            <MenuIcon />
+                        </button>
+                        <h1 className="text-xl sm:text-2xl font-semibold text-slate-800">Welcome, {user.name}</h1>
+                    </div>
                     <Button onClick={onLogout} variant="secondary">Logout</Button>
                 </header>
-                <div className="flex-1 p-6 overflow-y-auto">
+                <div className="flex-1 p-4 sm:p-6 overflow-y-auto pb-10">
                     {isBirthday && (
                         <div className="mb-6 p-4 bg-gradient-to-r from-yellow-400 to-orange-500 text-white rounded-lg shadow-lg text-center">
                             <h3 className="text-2xl font-bold">Happy Birthday, {user.name}!</h3>
@@ -861,6 +945,9 @@ const TeacherPortal: React.FC<TeacherProps> = ({
                     {renderActiveView()}
                 </div>
             </main>
+            <footer className="absolute bottom-0 left-0 right-0 bg-slate-800 text-white text-center p-2 text-xs">
+                Exclusively build by 'APPS Education', Contact: 9960690690
+            </footer>
         </div>
     );
 };

@@ -1,21 +1,22 @@
 import React, { useState } from 'react';
-import { User } from '../types';
-import { MOCK_USERS } from '../data';
+import { User, Teacher, Parent } from '../types';
 import { Card, Button, Input } from '../components/UI';
-import Logo from '../components/Logo';
 
 interface LoginProps {
-  onLogin: (user: User) => void;
+  onLogin: (user: User | Teacher | Parent) => void;
+  users: (User | Teacher | Parent)[];
+  setUsers: React.Dispatch<React.SetStateAction<(User | Teacher | Parent)[]>>;
 }
 
-const Login: React.FC<LoginProps> = ({ onLogin }) => {
+const Login: React.FC<LoginProps> = ({ onLogin, users }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    const user = MOCK_USERS.find(
+    setError('');
+    const user = users.find(
       (u) => u.email === email && u.password === password
     );
     if (user) {
@@ -24,46 +25,27 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
       setError('Invalid email or password. Please try again.');
     }
   };
-  
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
+    <div className="relative min-h-screen flex items-center justify-center bg-slate-100 p-4 pb-10">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-            <Logo />
             <h1 className="text-4xl font-bold text-indigo-600">APPS Education</h1>
             <p className="text-slate-600 mt-2">Institute Management Portal</p>
         </div>
         <Card>
-          <form onSubmit={handleLogin} className="space-y-6">
-            <h2 className="text-2xl font-semibold text-center text-slate-800">Welcome Back!</h2>
-            {error && <p className="text-red-500 text-sm text-center">{error}</p>}
-            
-            <Input 
-                id="email"
-                label="Email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                required
-            />
-            
-            <Input 
-                id="password"
-                label="Password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-            />
-            
-            <Button type="submit" className="w-full">
-              Login
-            </Button>
-          </form>
+           <form onSubmit={handleLogin} className="space-y-6">
+              <h2 className="text-2xl font-semibold text-center text-slate-800">Welcome Back!</h2>
+              {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+              <Input id="email" label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
+              <Input id="password" label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+              <Button type="submit" className="w-full">Login</Button>
+            </form>
         </Card>
       </div>
+      <footer className="absolute bottom-0 left-0 right-0 bg-slate-800 text-white text-center p-2 text-xs">
+        Exclusively build by 'APPS Education', Contact: 9960690690
+      </footer>
     </div>
   );
 };

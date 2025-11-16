@@ -1,7 +1,7 @@
 import { Role, User, Student, Teacher, Parent, Batch, Fee, Attendance, Test, Communication, Payment, TestEvent } from './types';
 
 export const MOCK_USERS: (User | Teacher | Parent)[] = [
-  { id: 'admin1', name: 'Dr. Verma', email: 'admin@appedu.in', role: Role.ADMIN, dob: '1975-01-01', password: 'Admin789' },
+  { id: 'admin1', name: 'Dr. Verma', email: 'admin@appsedu.in', role: Role.ADMIN, dob: '1975-01-01', password: 'Admin789' },
   { id: 'teacher1', name: 'Mr. Sharma', email: 'teacher1@apps.edu', role: Role.TEACHER, subject: 'Physics', assignedBatchIds: ['batch1'], contactNumber: '9876543210', dob: '1985-04-12', password: 'password123' },
   { id: 'teacher2', name: 'Ms. Gupta', email: 'teacher2@apps.edu', role: Role.TEACHER, subject: 'Chemistry', assignedBatchIds: ['batch2'], contactNumber: '9876543211', dob: '1990-09-20', password: 'password123' },
   { id: 'parent1', name: 'Mr. Kumar', email: 'parent1@apps.edu', role: Role.PARENT, childId: 'student1', password: 'password123' },
@@ -11,15 +11,15 @@ export const MOCK_USERS: (User | Teacher | Parent)[] = [
 ];
 
 export const MOCK_STUDENTS: Student[] = [
-  { id: 'student1', uin: 'UIN2024001', name: 'Rohan Kumar', fatherName: 'Mr. Kumar', parentId: 'parent1', batchIds: ['batch1'], profilePicture: 'https://picsum.photos/seed/student1/200', whatsappNumber: '9876543210', birthday: '2008-05-15' },
-  { id: 'student2', uin: 'UIN2024002', name: 'Priya Singh', fatherName: 'Mr. Singh', parentId: 'parent2', batchIds: ['batch2'], profilePicture: 'https://picsum.photos/seed/student2/200', whatsappNumber: '9876543211', birthday: '2008-08-22' },
-  { id: 'student3', uin: 'UIN2024003', name: 'Anjali Patel', fatherName: 'Mr. Patel', parentId: 'parent3', batchIds: ['batch1'], profilePicture: 'https://picsum.photos/seed/student3/200', whatsappNumber: '9876543212', birthday: '2008-11-30' },
-  { id: 'student4', uin: 'UIN2024004', name: 'Amit Reddy', fatherName: 'Mr. Reddy', parentId: 'parent4', batchIds: ['batch2'], profilePicture: 'https://picsum.photos/seed/student4/200', whatsappNumber: '9876543213', birthday: '2008-02-10' },
+  { id: 'student1', uin: 'UIN2024001', name: 'Rohan Kumar', fatherName: 'Mr. Kumar', parentId: 'parent1', batchIds: ['batch1'], profilePicture: 'https://picsum.photos/seed/student1/200', whatsappNumber: '9876543210', birthday: '2008-05-15', academicYear: '2024-2025' },
+  { id: 'student2', uin: 'UIN2024002', name: 'Priya Singh', fatherName: 'Mr. Singh', parentId: 'parent2', batchIds: ['batch2'], profilePicture: 'https://picsum.photos/seed/student2/200', whatsappNumber: '9876543211', birthday: '2008-08-22', academicYear: '2024-2025' },
+  { id: 'student3', uin: 'UIN2024003', name: 'Anjali Patel', fatherName: 'Mr. Patel', parentId: 'parent3', batchIds: ['batch1'], profilePicture: 'https://picsum.photos/seed/student3/200', whatsappNumber: '9876543212', birthday: '2008-11-30', academicYear: '2024-2025' },
+  { id: 'student4', uin: 'UIN2024004', name: 'Amit Reddy', fatherName: 'Mr. Reddy', parentId: 'parent4', batchIds: ['batch2'], profilePicture: 'https://picsum.photos/seed/student4/200', whatsappNumber: '9876543213', birthday: '2008-02-10', academicYear: '2024-2025' },
 ];
 
 export const MOCK_BATCHES: Batch[] = [
-  { id: 'batch1', name: '12th Physics (A)', grade: '12th', subject: 'Physics' },
-  { id: 'batch2', name: '12th Chemistry (A)', grade: '12th', subject: 'Chemistry' },
+  { id: 'batch1', name: '12th Physics (A)', grade: '12th', subject: 'Physics', academicYear: '2024-2025' },
+  { id: 'batch2', name: '12th Chemistry (A)', grade: '12th', subject: 'Chemistry', academicYear: '2024-2025' },
 ];
 
 export const MOCK_FEES: Fee[] = [

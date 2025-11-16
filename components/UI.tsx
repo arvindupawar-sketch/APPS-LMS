@@ -1,4 +1,5 @@
 
+
 import React, { ReactNode } from 'react';
 
 interface CardProps {
@@ -36,10 +37,11 @@ export const Button: React.FC<ButtonProps> = ({ children, variant = 'primary', c
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label: string;
+  className?: string;
 }
 
-export const Input: React.FC<InputProps> = ({ label, id, ...props }) => (
-  <div>
+export const Input: React.FC<InputProps> = ({ label, id, className, ...props }) => (
+  <div className={className}>
     <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1">
       {label}
     </label>
@@ -55,10 +57,11 @@ export const Input: React.FC<InputProps> = ({ label, id, ...props }) => (
 interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   children: ReactNode;
+  className?: string;
 }
 
-export const Select: React.FC<SelectProps> = ({ label, id, children, ...props }) => (
-  <div>
+export const Select: React.FC<SelectProps> = ({ label, id, children, className, ...props }) => (
+  <div className={className}>
     <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1">
       {label}
     </label>

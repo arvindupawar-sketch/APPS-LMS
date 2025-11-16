@@ -8,7 +8,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  password;
+  password: string;
   role: Role;
   profilePicture?: string;
   dob?: string; // YYYY-MM-DD
@@ -24,6 +24,7 @@ export interface Student {
   profilePicture: string;
   whatsappNumber: string;
   birthday: string;
+  academicYear: string;
 }
 
 export interface Teacher extends User {
@@ -42,6 +43,7 @@ export interface Batch {
   name: string;
   grade: string;
   subject: string;
+  academicYear: string;
 }
 
 export interface Fee {

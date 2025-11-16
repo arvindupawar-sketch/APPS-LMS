@@ -39,7 +39,8 @@ const App: React.FC = () => {
   };
 
   if (!currentUser) {
-    return <Login onLogin={handleLogin} />;
+    // Pass the live 'users' state and its setter to the Login component
+    return <Login onLogin={handleLogin} users={users} setUsers={setUsers} />;
   }
 
   const allState = {
@@ -74,7 +75,7 @@ const App: React.FC = () => {
                 {...allState}
               />;
     default:
-      return <Login onLogin={handleLogin} />;
+      return <Login onLogin={handleLogin} users={users} setUsers={setUsers} />;
   }
 };
 
